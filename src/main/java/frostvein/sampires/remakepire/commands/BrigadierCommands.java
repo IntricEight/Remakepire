@@ -91,6 +91,9 @@ public class BrigadierCommands {
      */
     private void registerPowCommand(Commands commands) {
         commands.register(((LiteralArgumentBuilder) ( Commands.literal("pow").executes(ctx -> this.executePowCommand(ctx, "pow"))
+                .then(Commands.literal("cleanse-soul").executes(ctx -> this.executePowCommand(ctx, "cleanse-soul")))
+
+
                 .then(Commands.literal("help").executes(ctx -> this.executePowCommand(ctx, "help"))))
 
                 .then(this.buildVampireAbilitySubcommand())
