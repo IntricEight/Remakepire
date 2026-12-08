@@ -31,14 +31,12 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import frostvein.sampires.remakepire.RemakepirePlugin;
 import frostvein.sampires.remakepire.managers.SessionManager;
-import frostvein.sampires.remakepire.managers.VampireAbilityManager;
 import frostvein.sampires.remakepire.managers.VampireManager;
 import frostvein.sampires.remakepire.utils.ItemTypeChecking;
 
 public class CombatListener implements Listener {
     private final RemakepirePlugin plugin;
     private final VampireManager vampireManager;
-    private final VampireAbilityManager vampireAbilityManager;
     private final Random random;
     private final int CLAW_KILL_HITS;
     private final Map<UUID, VampireClawHitCounter> vampireClawHitCounters = new HashMap<>();
@@ -51,7 +49,6 @@ public class CombatListener implements Listener {
     public CombatListener(RemakepirePlugin plugin) {
         this.plugin = plugin;
         this.vampireManager = plugin.getVampireManager();
-        this.vampireAbilityManager = plugin.getVampireAbilityManager();
         this.random = new Random();
 
         this.CLAW_KILL_HITS = this.plugin.getConfigManager().getClawHitKillRequirement();
@@ -569,12 +566,12 @@ public class CombatListener implements Listener {
      */
     private void attackingWhileInvisible(Player attacker) {
         // Remove vampire invisibility after too many attacks are made
-        if (this.vampireAbilityManager.trackInvisibilityAttack(attacker)) {
+        if (this.plugin.getVampireAbilityManager().trackInvisibilityAttack(attacker)) {
             attacker.removePotionEffect(PotionEffectType.INVISIBILITY);
             attacker.sendMessage(Component.text("Your invisibility fades after making too many attacks.", NamedTextColor.RED));
 
         } else {
-            final int remaining = 3 - this.vampireAbilityManager.getInvisibilityAttackCount(attacker);
+            final int remaining = 3 - this.plugin.getVampireAbilityManager().getInvisibilityAttackCount(attacker);
             attacker.sendMessage(Component.text("Warning: " + remaining + " attack(s) remaining before invisibility ends.", NamedTextColor.GOLD));
         }
     }
@@ -586,12 +583,12 @@ public class CombatListener implements Listener {
      */
     private void attackedWhileInvisible(Player victim) {
         // Knock vampires out of invisibility if they get hit too much
-        if (this.vampireAbilityManager.trackInvisibilityAttack(victim)) {
+        if (this.plugin.getVampireAbilityManager().trackInvisibilityAttack(victim)) {
             victim.removePotionEffect(PotionEffectType.INVISIBILITY);
             victim.sendMessage(Component.text("Your invisibility fades after being hit too many times.", NamedTextColor.RED));
 
         } else {
-            final int remaining = 3 - this.vampireAbilityManager.getInvisibilityAttackCount(victim);
+            final int remaining = 3 - this.plugin.getVampireAbilityManager().getInvisibilityAttackCount(victim);
             victim.sendMessage(Component.text("Warning: " + remaining + " hit(s) remaining before invisibility ends.", NamedTextColor.GOLD));
         }
     }
