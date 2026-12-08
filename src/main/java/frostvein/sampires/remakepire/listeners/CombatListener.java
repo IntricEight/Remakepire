@@ -31,14 +31,12 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import frostvein.sampires.remakepire.RemakepirePlugin;
 import frostvein.sampires.remakepire.managers.SessionManager;
-import frostvein.sampires.remakepire.managers.VampireAbilityManager;
 import frostvein.sampires.remakepire.managers.VampireManager;
 import frostvein.sampires.remakepire.utils.ItemTypeChecking;
 
 public class CombatListener implements Listener {
     private final RemakepirePlugin plugin;
     private final VampireManager vampireManager;
-    private final VampireAbilityManager vampireAbilityManager;
     private final Random random;
     private final int CLAW_KILL_HITS;
     private final Map<UUID, VampireClawHitCounter> vampireClawHitCounters = new HashMap<>();
@@ -51,7 +49,6 @@ public class CombatListener implements Listener {
     public CombatListener(RemakepirePlugin plugin) {
         this.plugin = plugin;
         this.vampireManager = plugin.getVampireManager();
-        this.vampireAbilityManager = plugin.getVampireAbilityManager();
         this.random = new Random();
 
         this.CLAW_KILL_HITS = this.plugin.getConfigManager().getClawHitKillRequirement();
@@ -190,7 +187,6 @@ public class CombatListener implements Listener {
             if (victim != null && victim.getHealth() - event.getFinalDamage() <= 0) {
                 // If the config is set to allow non-vampire kill sources on humans, check if the human has run out of lives and
                 if (isAttackerHuman && plugin.getConfigManager().isLifeLimitEnforced() && this.plugin.getDeathHandler().shouldHumanPermadie(victim)) {
-                    event.setCancelled(true);
                     this.plugin.getDeathHandler().triggerHumanPermadeath(attacker, victim, false);
                     return;
                 }
@@ -203,8 +199,6 @@ public class CombatListener implements Listener {
                     if (this.plugin.getPermadeathManager().hasAbsolutePermadeathEnabled(victim)
                             || (this.plugin.getPermadeathManager().hasPermadeathEnabled(victim) && this.plugin.getVampireTurningManager().isTurningEnabled(attacker))
                     ) {
-                        event.setCancelled(true);
-
                         this.plugin.getDeathHandler().triggerHumanPermadeath(attacker, victim, true);
                         this.plugin.getThirstManager().handleEntityKill(attacker, victim, 0);
 
@@ -213,7 +207,6 @@ public class CombatListener implements Listener {
 
                     // Apply the effect of active garlic on death
                     if (this.plugin.getBeetrootManager().hasBeetrootImmunity(victim)) {
-                        event.setCancelled(true);
                         attacker.sendMessage(Component.text("The sting of garlic sears at your gums, protecting your meal from your bite.", NamedTextColor.RED));
 
                         if (this.plugin.getVampireTurningManager().isTurningEnabled(attacker)) {
@@ -227,15 +220,11 @@ public class CombatListener implements Listener {
                         victim.sendMessage(Component.text("Your garlic immunity protects you from turning.", NamedTextColor.GREEN)
                                 .decorate(TextDecoration.BOLD));
                         victim.sendMessage(Component.text("You will respawn as a human, not as a cursed creature.", NamedTextColor.GREEN));
-
-                        victim.setHealth(0.0);
                         return;
                     }
 
                     // Apply the effects of killing a human without attempting to turn them
                     if (!this.plugin.getVampireTurningManager().isTurningEnabled(attacker)) {
-                        event.setCancelled(true);
-
                         if (this.plugin.getDeathHandler().shouldHumanPermadie(victim)) {
                             this.plugin.getDeathHandler().triggerHumanPermadeath(attacker, victim, true);
                             this.plugin.getThirstManager().handleEntityKill(attacker, victim, 0);
@@ -245,15 +234,11 @@ public class CombatListener implements Listener {
 
                             attacker.sendMessage(Component.text("You have killed " + victim.getName() + ". They will respawn as a human, wounded.", NamedTextColor.RED));
                             victim.sendMessage(Component.text("You have been slain by a vampire, but they do not turn you...", NamedTextColor.GRAY));
-
-                            victim.setHealth(0.0);
                         }
 
                     } else {
                         // Apply the effects of turning a cured vampire
                         if (this.plugin.getVampireManager().isCuredVampire(victim)) {
-                            event.setCancelled(true);
-
                             attacker.sendMessage(Component.text("You taste the blood of " + victim.getName() + ", but it rejects your curse...", NamedTextColor.DARK_RED));
                             attacker.sendMessage(Component.text("They have been cleansed by holy power - their soul slips beyond your grasp, lost forever.", NamedTextColor.DARK_RED));
 
@@ -262,7 +247,6 @@ public class CombatListener implements Listener {
 
                             victim.addScoreboardTag(DeathHandler.PERMADEATH_CHOSEN_TAG);
                             this.plugin.getThirstManager().handleEntityKill(attacker, victim, 0);
-                            victim.setHealth(0.0);
 
                             return;
                         }
@@ -397,8 +381,8 @@ public class CombatListener implements Listener {
             } else if (this.vampireManager.isHuman(player)) {
                 // If the config is set to allow non-vampire kill sources on humans, check if the human has run out of lives
                 if (plugin.getConfigManager().isLifeLimitEnforced() && playerShouldDie && this.plugin.getDeathHandler().shouldHumanPermadie(player)) {
-                    event.setCancelled(true);
                     this.plugin.getDeathHandler().triggerHumanPermadeath(null, player, false);
+                    return;
                 }
             }
         }
@@ -582,12 +566,12 @@ public class CombatListener implements Listener {
      */
     private void attackingWhileInvisible(Player attacker) {
         // Remove vampire invisibility after too many attacks are made
-        if (this.vampireAbilityManager.trackInvisibilityAttack(attacker)) {
+        if (this.plugin.getVampireAbilityManager().trackInvisibilityAttack(attacker)) {
             attacker.removePotionEffect(PotionEffectType.INVISIBILITY);
             attacker.sendMessage(Component.text("Your invisibility fades after making too many attacks.", NamedTextColor.RED));
 
         } else {
-            final int remaining = 3 - this.vampireAbilityManager.getInvisibilityAttackCount(attacker);
+            final int remaining = 3 - this.plugin.getVampireAbilityManager().getInvisibilityAttackCount(attacker);
             attacker.sendMessage(Component.text("Warning: " + remaining + " attack(s) remaining before invisibility ends.", NamedTextColor.GOLD));
         }
     }
@@ -599,12 +583,12 @@ public class CombatListener implements Listener {
      */
     private void attackedWhileInvisible(Player victim) {
         // Knock vampires out of invisibility if they get hit too much
-        if (this.vampireAbilityManager.trackInvisibilityAttack(victim)) {
+        if (this.plugin.getVampireAbilityManager().trackInvisibilityAttack(victim)) {
             victim.removePotionEffect(PotionEffectType.INVISIBILITY);
             victim.sendMessage(Component.text("Your invisibility fades after being hit too many times.", NamedTextColor.RED));
 
         } else {
-            final int remaining = 3 - this.vampireAbilityManager.getInvisibilityAttackCount(victim);
+            final int remaining = 3 - this.plugin.getVampireAbilityManager().getInvisibilityAttackCount(victim);
             victim.sendMessage(Component.text("Warning: " + remaining + " hit(s) remaining before invisibility ends.", NamedTextColor.GOLD));
         }
     }
