@@ -42,8 +42,8 @@ public class VampireManager {
     public static final String HUMAN_TAG = "human", VAMPIRE_TAG = "vampire";
     public static final String VAMPIRE_STAGE1_TAG = "vampire_stage1", VAMPIRE_STAGE2_TAG = "vampire_stage2", VAMPIRE_STAGE3_TAG = "vampire_stage3";
     public static final String PROMOTION_BAN_TAG = "promotion_ban";
-    public static final String CURED_VAMPIRE_TAG = "CuredVampire", MARKED_VAMPIRE_TAG = "RevealedVampire";
-    private final NamespacedKey SUN_WEAKNESS_SPEED_KEY, VAMPIRE_SAFE_FALL_KEY;
+    public static final String CURED_VAMPIRE_TAG = "CuredVampire", MARKED_VAMPIRE_TAG = "RevealedVampire", FAKE_VAMPIRE_TAG = "FakeVampire";
+    public final NamespacedKey SUN_WEAKNESS_SPEED_KEY, VAMPIRE_SAFE_FALL_KEY;
 
     /**
      * Create an instance of the Vampire manager.
@@ -104,6 +104,7 @@ public class VampireManager {
      */
     public void removeProtection(Player player) {
         final UUID playerId = player.getUniqueId();
+
         this.lungingPlayers.remove(playerId);
         this.lungeTimestamps.remove(playerId);
     }
@@ -238,7 +239,9 @@ public class VampireManager {
             stage = MIN_STAGE;
         }
 
+        player.removeScoreboardTag(FAKE_VAMPIRE_TAG);
         this.startLevelChange(playerId);
+
         final boolean isInBatForm = this.plugin.getBatTransformationManager() != null && this.plugin.getBatTransformationManager().isInBatForm(player);
 
         try {
@@ -346,6 +349,7 @@ public class VampireManager {
         target.addScoreboardTag("ImmuneToThirst");
         target.setRespawnLocation(this.plugin.getVampireRespawnLocation());
         this.applyTurningEffects(target);
+
         target.showTitle(Title.title(
                 Component.text("TURNED", NamedTextColor.DARK_RED)
                         .decorate(TextDecoration.BOLD),
@@ -640,6 +644,16 @@ public class VampireManager {
     }
 
     /**
+     * Determine if the player is a fake vampire by being a human marked as a fake vampire.
+     *
+     * @param player the player being checked.
+     * @return {@code true} if the player is a fake vampire.
+     */
+    public boolean isFakeVampire(Player player) {
+        return isHuman(player) && player.getScoreboardTags().contains(VampireManager.FAKE_VAMPIRE_TAG);
+    }
+
+    /**
      * Retrieve if the player is currently under a promotion ban.
      *
      * @param player the player being checked.
@@ -755,6 +769,7 @@ public class VampireManager {
     public void ensureVampireTagConsistency(Player player) {
         if (this.isVampire(player) && !player.getScoreboardTags().contains(VAMPIRE_TAG)) {
             player.addScoreboardTag(VAMPIRE_TAG);
+
         } else if (!this.isVampire(player) && player.getScoreboardTags().contains(VAMPIRE_TAG)) {
             player.removeScoreboardTag(VAMPIRE_TAG);
         }
@@ -782,11 +797,14 @@ public class VampireManager {
      */
     private void removeAllVampireTags(Player player) {
         player.removeScoreboardTag(HUMAN_TAG);
+
         player.removeScoreboardTag(VAMPIRE_TAG);
         player.removeScoreboardTag(VAMPIRE_STAGE1_TAG);
         player.removeScoreboardTag(VAMPIRE_STAGE2_TAG);
         player.removeScoreboardTag(VAMPIRE_STAGE3_TAG);
+
         player.removeScoreboardTag(MARKED_VAMPIRE_TAG);
+        player.removeScoreboardTag(FAKE_VAMPIRE_TAG);
     }
 
     /**
@@ -871,6 +889,7 @@ public class VampireManager {
      */
     private void startLevelChange(UUID playerId) {
         final long currentTime = System.currentTimeMillis();
+
         this.levelChangeInProgress.put(playerId, currentTime);
         this.lastLevelChange.put(playerId, currentTime);
     }
