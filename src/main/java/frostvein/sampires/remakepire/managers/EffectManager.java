@@ -39,8 +39,8 @@ public class EffectManager {
         this.plugin = plugin;
         this.vampireManager = plugin.getVampireManager();
 
-        this.SUN_WEAKNESS_SPEED_KEY = new NamespacedKey(plugin, "sun_weakness_speed");
-        this.VAMPIRE_SAFE_FALL_KEY = new NamespacedKey(plugin, "vampire_safe_fall");
+        this.SUN_WEAKNESS_SPEED_KEY = this.plugin.getVampireManager().SUN_WEAKNESS_SPEED_KEY;
+        this.VAMPIRE_SAFE_FALL_KEY = this.plugin.getVampireManager().VAMPIRE_SAFE_FALL_KEY;
     }
 
     /**
@@ -78,6 +78,10 @@ public class EffectManager {
                 this.applyVampireSafeFall(player);
                 this.applyHumansFinalStandHealthReduction(player);
 
+            } else if (this.vampireManager.isFakeVampire(player)) {
+                // Let fake vampires get sunlight debuffs
+                this.applyDaylightEffects(player);
+
             } else {
                 this.removeVampireSafeFall(player);
 
@@ -111,11 +115,11 @@ public class EffectManager {
 
         // Apply sun weakness to the player during active sessions
         if (this.canPlayerSeeSky(player) && this.isDaytime(player.getWorld()) && this.isClearWeather(player.getWorld()) && plugin.getSessionManager().isSessionActive()) {
-            final int stage = this.vampireManager.getVampireStage(player);
-            final long currentTime = System.currentTimeMillis();
             final UUID playerUUID = player.getUniqueId();
+            final long currentTime = System.currentTimeMillis();
             final Long lastApplied = this.lastTrialOmenApplied.get(playerUUID);
             final boolean shouldApplyTrialOmen = lastApplied == null || currentTime - lastApplied >= 300000L;
+            final int stage = this.plugin.getVampireManager().isFakeVampire(player) ? 2 : this.vampireManager.getVampireStage(player);
 
             // Apply the visual indicator of sun weakness
             if (shouldApplyTrialOmen && !player.hasPotionEffect(PotionEffectType.INVISIBILITY) && player.getGameMode() == GameMode.SURVIVAL) {
@@ -129,6 +133,7 @@ public class EffectManager {
                 }
             }
 
+            // Apply the speed reduction to the player
             this.applySunWeaknessSpeed(player);
 
         } else {
