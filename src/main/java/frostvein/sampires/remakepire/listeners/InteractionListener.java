@@ -4,7 +4,9 @@ import java.util.Arrays;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Animals;
@@ -24,15 +26,24 @@ import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import frostvein.sampires.remakepire.RemakepirePlugin;
+import org.bukkit.persistence.PersistentDataType;
 
 public class InteractionListener implements Listener {
     private final RemakepirePlugin plugin;
     private static final List<Material> FEEDING_ITEMS = Arrays.asList(Material.WHEAT, Material.CARROT, Material.POTATO, Material.BEETROOT, Material.WHEAT_SEEDS, Material.MELON_SEEDS, Material.PUMPKIN_SEEDS, Material.BEETROOT_SEEDS, Material.SWEET_BERRIES, Material.APPLE, Material.GOLDEN_APPLE, Material.GOLDEN_CARROT, Material.BREAD, Material.COOKIE, Material.MELON_SLICE, Material.DRIED_KELP, Material.HAY_BLOCK, Material.SUGAR);
+    private final NamespacedKey SOUL_KEY;
+
+    //TODO: Expand the soul restrictions to prevent bundles too
 
     /**
      * Create an instance of the Interactions listener.
@@ -41,6 +52,8 @@ public class InteractionListener implements Listener {
      */
     public InteractionListener(RemakepirePlugin plugin) {
         this.plugin = plugin;
+
+        SOUL_KEY = new NamespacedKey(plugin, "player_soul");
     }
 
     /**
@@ -119,5 +132,113 @@ public class InteractionListener implements Listener {
                 player.sendMessage(Component.text("You cannot use anvils as a vampire.", NamedTextColor.RED));
             }
         }
+    }
+
+    /**
+     * Prevent players from placing souls inside forbidden inventory containers unless they are in creative mode.
+     *
+     * @param event An inventory slot is clicked.
+     */
+    @EventHandler
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+
+        // Allow players in creative mode to bypass protections
+        if (player.getGameMode() == GameMode.CREATIVE) {
+            return;
+        }
+
+        if (event.getClickedInventory() == null || !isRestrictedInventory(event.getView().getTopInventory().getType())) {
+            return;
+        }
+
+        final boolean clickedTop = event.getRawSlot() >= 0 && event.getRawSlot() < event.getView().getTopInventory().getSize();
+
+        // Prevent shift-clicking souls into restricted inventories
+        if (!clickedTop && event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY && isSoul(event.getCurrentItem())) {
+            event.setCancelled(true);
+            return;
+        }
+
+        if (!clickedTop) {
+            return;
+        }
+
+        // Prevent placing a soul using the cursor
+        if (isSoul(event.getCursor())) {
+            event.setCancelled(true);
+            return;
+        }
+
+        // Prevent inserting souls using hotbar number keys
+        if (event.getClick() == ClickType.NUMBER_KEY) {
+            final int slot = event.getHotbarButton();
+
+            if (slot >= 0 && isSoul(player.getInventory().getItem(slot))) {
+                event.setCancelled(true);
+                return;
+            }
+        }
+
+        // Prevent inserting souls using the offhand swap key
+        if (event.getClick() == ClickType.SWAP_OFFHAND && isSoul(player.getInventory().getItemInOffHand())) {
+
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+
+        // Allow players in creative mode to bypass protections
+        if (player.getGameMode() == GameMode.CREATIVE) {
+            return;
+        }
+
+        if (!isRestrictedInventory(event.getView().getTopInventory().getType()) || !isSoul(event.getOldCursor())) {
+            return;
+        }
+
+        final int topSize = event.getView().getTopInventory().getSize();
+
+        // Prevent dragging souls into restricted inventory slots
+        for (int slot : event.getRawSlots()) {
+            if (slot >= 0 && slot < topSize) {
+                event.setCancelled(true);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Check if the item is a player's soul.
+     *
+     * @param item the item being checked.
+     * @return {@code true} if the item is a player soul.
+     */
+    private boolean isSoul(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return false;
+
+        } else if (item.getType() != Material.HEART_OF_THE_SEA && item.getType() != Material.NETHER_STAR) {
+            return false;
+        }
+
+        return item.getItemMeta().getPersistentDataContainer().has(SOUL_KEY, PersistentDataType.BYTE);
+    }
+
+    /**
+     * Check if the inventory should not let players move soul items inside.
+     *
+     * @param type the inventory type being checked.
+     * @return {@code true} if the inventory should not allow souls.
+     */
+    private boolean isRestrictedInventory(InventoryType type) {
+        return type == InventoryType.WORKBENCH || type == InventoryType.CRAFTING || type == InventoryType.ANVIL;
     }
 }
