@@ -249,7 +249,7 @@ border-freedom-messages:
   vampire-freedom:
     - "§4You are free of your chains, creature of the night..."
 
-  # The player has escaped despite not meeting a previous requirement, or the border has been disabled
+  # The border has been disabled, or the player has escaped despite not meeting a previous requirement
   disabled-border-freedom:
     - "§aDespite all odds, you have slipped beyond the beacon's grasp and escaped."
 
