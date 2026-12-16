@@ -179,8 +179,6 @@ public class PowCommand implements CommandExecutor {
 
         CommandHandler.sendCommandInstruction(sender, "/pow vability <name>", "Use vampire abilities");
         CommandHandler.sendCommandInstruction(sender, "/pow tome <name>", "Use tome abilities (humans)");
-        CommandHandler.sendCommandInstruction(sender, "/voluntate-mea-hoc-nefandum-vinculum-abicio", "Cure yourself from vampirism");
-        CommandHandler.sendCommandInstruction(sender, "/hoc-vinculum-tibi-dirumpo-mala-creatura <player>", "Force cure a vampire");
         CommandHandler.sendCommandInstruction(sender, "/eka-aurboda-pomuria-sundavr", "Cure yourself from vampirism");
         CommandHandler.sendCommandInstruction(sender, "/losna-onr-grathr-orono-deyja <player>", "Force cure a vampire");
         CommandHandler.sendCommandInstruction(sender, "/pow checklives", "Check how many lives this player has remaining");
