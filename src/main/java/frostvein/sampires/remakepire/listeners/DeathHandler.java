@@ -32,11 +32,11 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.util.Vector;
 import frostvein.sampires.remakepire.RemakepirePlugin;
 import frostvein.sampires.remakepire.beacons.BeaconSite.BeaconState;
 import frostvein.sampires.remakepire.managers.VampireManager;
 import frostvein.sampires.remakepire.utils.ItemTypeChecking;
-import org.bukkit.util.Vector;
 
 public class DeathHandler implements Listener {
     private final RemakepirePlugin plugin;

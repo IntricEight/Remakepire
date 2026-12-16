@@ -55,7 +55,7 @@ public class ForcedVampireCureCommand implements CommandExecutor {
 
         } else if (args.length < 1) {
             caster.sendMessage(Component.text("You must specify the name of the vampire to sanctify.", NamedTextColor.RED));
-            caster.sendMessage(Component.text("Usage: /hoc-vinculum-tibi-dirumpo-mala-creatura <player-name>", NamedTextColor.GRAY));
+            caster.sendMessage(Component.text("Usage: /losna-onr-grathr-orono-deyja <player-name>", NamedTextColor.GRAY));
             return true;
         }
 

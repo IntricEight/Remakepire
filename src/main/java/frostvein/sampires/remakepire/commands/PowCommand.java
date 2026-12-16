@@ -11,7 +11,6 @@ import org.bukkit.command.defaults.BukkitCommand;
 import frostvein.sampires.remakepire.RemakepirePlugin;
 
 public class PowCommand implements CommandExecutor {
-    private final RemakepirePlugin plugin;
     private final CommandHandler adminHandler;
     private final VampireAbilityCommand vampireAbilityCommand;
     private final TomeAbilityCommand tomeAbilityCommand;
@@ -31,7 +30,6 @@ public class PowCommand implements CommandExecutor {
      * @param plugin the host plugin object.
      */
     public PowCommand(RemakepirePlugin plugin) {
-        this.plugin = plugin;
         this.adminHandler = new CommandHandler(plugin);
         this.vampireAbilityCommand = new VampireAbilityCommand(plugin);
         this.tomeAbilityCommand = new TomeAbilityCommand(plugin);
@@ -183,6 +181,8 @@ public class PowCommand implements CommandExecutor {
         CommandHandler.sendCommandInstruction(sender, "/pow tome <name>", "Use tome abilities (humans)");
         CommandHandler.sendCommandInstruction(sender, "/voluntate-mea-hoc-nefandum-vinculum-abicio", "Cure yourself from vampirism");
         CommandHandler.sendCommandInstruction(sender, "/hoc-vinculum-tibi-dirumpo-mala-creatura <player>", "Force cure a vampire");
+        CommandHandler.sendCommandInstruction(sender, "/eka-aurboda-pomuria-sundavr", "Cure yourself from vampirism");
+        CommandHandler.sendCommandInstruction(sender, "/losna-onr-grathr-orono-deyja <player>", "Force cure a vampire");
         CommandHandler.sendCommandInstruction(sender, "/pow checklives", "Check how many lives this player has remaining");
         CommandHandler.sendCommandInstruction(sender, "/pow beaconstatus", "Check beacon spiritual influence");
         CommandHandler.sendCommandInstruction(sender, "/pow texture", "Apply VampireSMP texture pack");

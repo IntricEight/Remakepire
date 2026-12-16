@@ -764,7 +764,7 @@ public class BrigadierCommands {
      * Build out the voluntary cure command subtree.
      */
     private void registerLatinCureCommand(Commands commands) {
-        commands.register((Commands.literal("voluntate-mea-hoc-nefandum-vinculum-abicio").executes(ctx -> {
+        commands.register((Commands.literal("eka-aurboda-pomuria-sundavr").executes(ctx -> {
             CommandSender sender = (ctx.getSource()).getSender();
             this.cureCommand.onCommand(sender, null, "voluntate-mea-hoc-nefandum-vinculum-abicio", new String[0]);
             return 1;
@@ -775,10 +775,10 @@ public class BrigadierCommands {
      * Build out the forced cure command subtree.
      */
     private void registerLatinForcedCureCommand(Commands commands) {
-        commands.register((Commands.literal("hoc-vinculum-tibi-dirumpo-mala-creatura")
+        commands.register((Commands.literal("losna-onr-grathr-orono-deyja")
                 .then(Commands.argument("player", StringArgumentType.word()).suggests((ctx, builder) -> this.suggestOnlinePlayers(builder)).executes((ctx) -> {
                     CommandSender sender = (ctx.getSource()).getSender();
-                    String playerName = StringArgumentType.getString(ctx, "player");
+                    final String playerName = StringArgumentType.getString(ctx, "player");
                     this.forcedCureCommand.onCommand(sender, null, "hoc-vinculum-tibi-dirumpo-mala-creatura", new String[]{playerName});
                     return 1;
                 }))).build(), "Force a vampire back to humanity");
