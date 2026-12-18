@@ -23,6 +23,7 @@ public class PowCommand implements CommandExecutor {
     private final ToggleTurningCommand turningCommand;
     private final PendingMessageCommand sendMessageCommand;
     private final SoulCureCommand soulCureCommand;
+    private final SoulExpelCommand soulExpelCommand;
 
     /**
      * Create an instance of the plugin's custom command heading manager.
@@ -42,6 +43,7 @@ public class PowCommand implements CommandExecutor {
         this.turningCommand = new ToggleTurningCommand(plugin);
         this.sendMessageCommand = new PendingMessageCommand(plugin);
         this.soulCureCommand = new SoulCureCommand(plugin);
+        this.soulExpelCommand = new SoulExpelCommand(plugin);
     }
 
     /**
@@ -55,12 +57,15 @@ public class PowCommand implements CommandExecutor {
             return true;
         }
 
-        String subCommand = args[0].toLowerCase();
-        String[] subArgs = Arrays.copyOfRange(args, 1, args.length);
+        final String subCommand = args[0].toLowerCase();
+        final String[] subArgs = Arrays.copyOfRange(args, 1, args.length);
 
         switch (subCommand) {
             case "cleanse-soul":
                 return this.soulCureCommand.onCommand(sender, command, label, subArgs);
+
+            case "expel-soul":
+                return this.soulExpelCommand.onCommand(sender, command, label, subArgs);
 
             case "admin":
                 // Access the admin commands
@@ -179,13 +184,15 @@ public class PowCommand implements CommandExecutor {
 
         CommandHandler.sendCommandInstruction(sender, "/pow vability <name>", "Use vampire abilities");
         CommandHandler.sendCommandInstruction(sender, "/pow tome <name>", "Use tome abilities (humans)");
-        CommandHandler.sendCommandInstruction(sender, "/eka-aurboda-pomuria-sundavr", "Cure yourself from vampirism");
-        CommandHandler.sendCommandInstruction(sender, "/losna-onr-grathr-orono-deyja <player>", "Force cure a vampire");
         CommandHandler.sendCommandInstruction(sender, "/pow checklives", "Check how many lives this player has remaining");
         CommandHandler.sendCommandInstruction(sender, "/pow beaconstatus", "Check beacon spiritual influence");
         CommandHandler.sendCommandInstruction(sender, "/pow texture", "Apply VampireSMP texture pack");
         CommandHandler.sendCommandInstruction(sender, "/pow permadeath <on | off | absolute>", "Set permadeath preference");
         CommandHandler.sendCommandInstruction(sender, "/pow toggle-turning", "Toggle vampire turning ability");
         CommandHandler.sendCommandInstruction(sender, "/pow sendmessage", "Send pending chat message");
+        CommandHandler.sendCommandInstruction(sender, "/eka-aurboda-pomuria-sundavr", "Cure yourself from vampirism");
+        CommandHandler.sendCommandInstruction(sender, "/losna-onr-grathr-orono-deyja <player>", "Force cure a vampire");
+        CommandHandler.sendCommandInstruction(sender, "/unin-dauth-waise-heill-abr-onr-sundavr", "Cleanse a soul at a beacon");
+        CommandHandler.sendCommandInstruction(sender, "/pomuria-eldunari-vaetna-fra-eka", "Remove your soul from yourself");
     }
 }

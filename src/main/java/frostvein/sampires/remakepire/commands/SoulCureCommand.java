@@ -1,28 +1,36 @@
 package frostvein.sampires.remakepire.commands;
 
-import frostvein.sampires.remakepire.RemakepirePlugin;
-import frostvein.sampires.remakepire.beacons.BeaconSite;
-import frostvein.sampires.remakepire.managers.BeaconManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import frostvein.sampires.remakepire.RemakepirePlugin;
+import frostvein.sampires.remakepire.beacons.BeaconSite;
+import frostvein.sampires.remakepire.managers.BeaconManager;
 
 public class SoulCureCommand implements CommandExecutor {
     private final RemakepirePlugin plugin;
     private BeaconManager beaconManager;
+    private final NamespacedKey SOUL_KEY;
 
-
+    /**
+     * Create an instance of the plugin's permadeath setting command handler.
+     *
+     * @param plugin the host plugin object.
+     */
     public SoulCureCommand(RemakepirePlugin plugin) {
         this.plugin = plugin;
         beaconManager = plugin.getBeaconManager();
+        SOUL_KEY = new NamespacedKey(plugin, "player_soul");
     }
 
     /**
@@ -36,7 +44,7 @@ public class SoulCureCommand implements CommandExecutor {
             return true;
 
         } else if (player.getGameMode() == GameMode.SPECTATOR) {
-            player.sendMessage(Component.text("Spectators cannot cure themselves of vampirism.", NamedTextColor.RED));
+            player.sendMessage(Component.text("Spectators cannot cleanse a soul.", NamedTextColor.RED));
             return true;
         }
 
@@ -48,13 +56,13 @@ public class SoulCureCommand implements CommandExecutor {
 
         // Ensure the caster is within cure range of a holy beacon
         final double cureDistance = this.plugin.getConfigManager().getCureBeaconDistance();
-        BeaconSite nearestHolyBeacon = this.plugin.getBeaconManager().getNearestHolyBeacon(player.getLocation(), cureDistance);
+        BeaconSite nearestBeacon = this.plugin.getBeaconManager().getNearestHolyBeacon(player.getLocation(), cureDistance);
 
-        if (nearestHolyBeacon == null) {
+        if (nearestBeacon == null) {
             player.sendMessage(Component.text("You must be close to a holy beacon to perform this ritual.", NamedTextColor.RED));
             return true;
 
-        } else if (this.plugin.getConfigManager().doCuresHaveLastingEffects() && this.plugin.getForcedCureChoiceManager().isBeaconBeingUsed(nearestHolyBeacon)) {
+        } else if (this.plugin.getConfigManager().doCuresHaveLastingEffects() && this.plugin.getForcedCureChoiceManager().isBeaconBeingUsed(nearestBeacon)) {
             player.sendMessage(Component.text("This holy beacon is actively being channeled toward a cursed creature.", NamedTextColor.RED));
             return true;
         }
@@ -96,27 +104,34 @@ public class SoulCureCommand implements CommandExecutor {
             return true;
         }
 
-
-
-        // Cure the soul
+        // Cleanse the soul
         if (isVampireSoul(soul.getType())) {
-            return cureVampireSoul(nearestHolyBeacon, player, soul);
+            cureVampireSoul(nearestBeacon, player, soul);
 
         } else if (isHumanSoul(soul.getType())) {
-            return releaseHumanSoul(nearestHolyBeacon, player, soul);
+            releaseHumanSoul(nearestBeacon, player, soul);
         }
+
+        // Check if beacons should be damaged by the cure process
+        if (plugin.getConfigManager().doCuresHaveLastingEffects()) {
+            this.plugin.getForcedCureChoiceManager().createBeaconCorruptionEffects(player, nearestBeacon);
+            nearestBeacon.setState(BeaconSite.BeaconState.PERMANENTLY_DESECRATED);
+        }
+
+        this.beaconManager.updateBeaconDisplay(nearestBeacon);
+        this.beaconManager.saveBeacons();
+        this.plugin.getBeaconMajorityManager().updateBeaconMajorityBonuses();
+        this.beaconManager.checkAndBroadcastCompleteControl();
+        this.plugin.getBeaconConversionListener().triggerIfAllBeaconsEvil();
 
         return true;
     }
 
 
-    private boolean cureVampireSoul(BeaconSite beacon, Player caster, ItemStack soul) {
+    private void cureVampireSoul(BeaconSite beacon, Player caster, ItemStack soul) {
         caster.sendMessage(Component.text("You place the twisted soul atop the beacon...", NamedTextColor.GOLD));
         caster.sendMessage(Component.text("Divine light tears through the creature's last remains, and sends it scattering to the winds.", NamedTextColor.GOLD));
         caster.sendMessage(Component.text("The last of the beacon's light fades with it.", NamedTextColor.GOLD));
-
-
-
 
         // Alert all players that a vampire has been cured
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
@@ -125,35 +140,24 @@ public class SoulCureCommand implements CommandExecutor {
             }
         }
 
-        // Check if beacons should be damaged by the cure process
-        if (plugin.getConfigManager().doCuresHaveLastingEffects()) {
-            this.plugin.getForcedCureChoiceManager().createBeaconCorruptionEffects(caster, beacon);
-            beacon.setState(BeaconSite.BeaconState.PERMANENTLY_DESECRATED);
+        // Remove the soul from the player's inventory
+        PlayerInventory inventory = caster.getInventory();
+        ItemStack offhand = inventory.getItemInOffHand();
+
+        if (offhand.isSimilar(soul)) {
+            inventory.setItemInOffHand(null);
+        } else {
+            inventory.removeItem(soul);
         }
 
-        this.beaconManager.updateBeaconDisplay(beacon);
-        this.beaconManager.saveBeacons();
-        this.plugin.getBeaconMajorityManager().updateBeaconMajorityBonuses();
-        this.beaconManager.checkAndBroadcastCompleteControl();
-        this.plugin.getBeaconConversionListener().triggerIfAllBeaconsEvil();
-
-
-
-
-
         this.plugin.logInfo("SOUL CLEANSE: " + caster.getName() + " cleansed a vampiree soul at: " + beacon.getName());
-        return true;
     }
 
 
-    private boolean releaseHumanSoul(BeaconSite beacon, Player caster, ItemStack soul) {
+    private void releaseHumanSoul(BeaconSite beacon, Player caster, ItemStack soul) {
         caster.sendMessage(Component.text("You place the pure soul atop the beacon...", NamedTextColor.DARK_RED));
         caster.sendMessage(Component.text("Divine light reflects back into the beacon, and overwhelms its light.", NamedTextColor.RED));
         caster.sendMessage(Component.text("The soul fades away, but the beacon has been left ruined.", NamedTextColor.RED));
-
-
-
-
 
         // Alert all players that a vampire has been cured
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
@@ -162,24 +166,17 @@ public class SoulCureCommand implements CommandExecutor {
             }
         }
 
-        // Check if beacons should be damaged by the cure process
-        if (plugin.getConfigManager().doCuresHaveLastingEffects()) {
-            this.plugin.getForcedCureChoiceManager().createBeaconCorruptionEffects(caster, beacon);
-            beacon.setState(BeaconSite.BeaconState.PERMANENTLY_DESECRATED);
+        // Remove the soul from the player's inventory
+        PlayerInventory inventory = caster.getInventory();
+        ItemStack offhand = inventory.getItemInOffHand();
+
+        if (offhand.isSimilar(soul)) {
+            inventory.setItemInOffHand(null);
+        } else {
+            inventory.removeItem(soul);
         }
 
-        this.beaconManager.updateBeaconDisplay(beacon);
-        this.beaconManager.saveBeacons();
-        this.plugin.getBeaconMajorityManager().updateBeaconMajorityBonuses();
-        this.beaconManager.checkAndBroadcastCompleteControl();
-        this.plugin.getBeaconConversionListener().triggerIfAllBeaconsEvil();
-
-
-
-
-
         this.plugin.logInfo("SOUL CLEANSE: " + caster.getName() + " cleansed a human soul at: " + beacon.getName());
-        return true;
     }
 
     private ItemStack getHeldSoul(Player player) {
