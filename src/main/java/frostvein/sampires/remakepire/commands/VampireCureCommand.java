@@ -81,7 +81,7 @@ public class VampireCureCommand implements CommandExecutor {
 
         // Ensure the caster is within cure range of a holy beacon
         final double cureDistance = this.plugin.getConfigManager().getCureBeaconDistance();
-        BeaconSite nearestHolyBeacon = this.beaconManager.getNearestHolyBeacon(player.getLocation(), cureDistance);
+        BeaconSite nearestHolyBeacon = this.beaconManager.getNearestBeacon(player.getLocation(), cureDistance, BeaconState.HOLY);
 
         if (nearestHolyBeacon == null) {
             player.sendMessage(Component.text("You must be close to a holy beacon to perform this ritual.", NamedTextColor.RED));
