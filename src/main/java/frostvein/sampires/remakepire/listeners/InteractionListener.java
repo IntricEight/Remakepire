@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
@@ -114,7 +115,7 @@ public class InteractionListener implements Listener {
         Block clickedBlock = event.getClickedBlock();
 
         if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
-            if (clickedBlock != null && Tag.ANVIL.isTagged(clickedBlock.getType()) && this.plugin.getVampireManager().isVampire(player)) {
+            if (clickedBlock != null && Tag.ANVIL.isTagged(clickedBlock.getType()) && this.plugin.getVampireManager().isVampire(player) && player.getGameMode() != GameMode.CREATIVE) {
                 event.setCancelled(true);
                 player.sendMessage(Component.text("You cannot use anvils as a vampire.", NamedTextColor.RED));
             }
