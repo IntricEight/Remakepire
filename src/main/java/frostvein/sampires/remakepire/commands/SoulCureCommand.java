@@ -1,5 +1,6 @@
 package frostvein.sampires.remakepire.commands;
 
+import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -56,14 +57,14 @@ public class SoulCureCommand implements CommandExecutor {
 
         // Ensure the caster is within cure range of a holy beacon
         final double cureDistance = this.plugin.getConfigManager().getCureBeaconDistance();
-        BeaconSite nearestBeacon = this.plugin.getBeaconManager().getNearestHolyBeacon(player.getLocation(), cureDistance);
+        BeaconSite nearestBeacon = this.plugin.getBeaconManager().getNearestBeacon(player.getLocation(), cureDistance, List.of(BeaconSite.BeaconState.HOLY, BeaconSite.BeaconState.DESECRATED));
 
         if (nearestBeacon == null) {
-            player.sendMessage(Component.text("You must be close to a holy beacon to perform this ritual.", NamedTextColor.RED));
+            player.sendMessage(Component.text("You must be close to a holy or desecrated beacon to perform this ritual.", NamedTextColor.RED));
             return true;
 
         } else if (this.plugin.getConfigManager().doCuresHaveLastingEffects() && this.plugin.getForcedCureChoiceManager().isBeaconBeingUsed(nearestBeacon)) {
-            player.sendMessage(Component.text("This holy beacon is actively being channeled toward a cursed creature.", NamedTextColor.RED));
+            player.sendMessage(Component.text("This beacon is actively being channeled toward a cursed creature.", NamedTextColor.RED));
             return true;
         }
 
