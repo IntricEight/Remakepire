@@ -43,13 +43,13 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
-import frostvein.sampires.remakepire.RemakepirePlugin;
-import frostvein.sampires.remakepire.beacons.BeaconSite;
-import frostvein.sampires.remakepire.beacons.BeaconSite.BeaconState;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.reflect.TypeToken;
+import frostvein.sampires.remakepire.RemakepirePlugin;
+import frostvein.sampires.remakepire.beacons.BeaconSite;
+import frostvein.sampires.remakepire.beacons.BeaconSite.BeaconState;
 
 public class BeaconManager {
     private final RemakepirePlugin plugin;
@@ -228,16 +228,11 @@ public class BeaconManager {
      */
     private void applyHolyRegeneration() {
         for (Player player : this.plugin.getServer().getOnlinePlayers()) {
-            if (this.plugin.getVampireManager().isHuman(player)) {
-                BeaconSite nearestHolyBeacon = this.getNearestHolyBeacon(player.getLocation());
+            if (this.plugin.getVampireManager().isHuman(player) && this.isInHolyRegenerationZone(player.getLocation())) {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, REGEN_DURATION_TICKS, REGEN_AMPLIFIER, false, false, true));
 
-                if (nearestHolyBeacon != null) {
-                    PotionEffect regenEffect = new PotionEffect(PotionEffectType.REGENERATION, REGEN_DURATION_TICKS, REGEN_AMPLIFIER, false, false, true);
-                    player.addPotionEffect(regenEffect);
-
-                    if (!player.hasPotionEffect(PotionEffectType.REGENERATION)) {
-                        player.sendMessage(Component.text("You feel the holy energy rejuvenating you...", NamedTextColor.GREEN));
-                    }
+                if (!player.hasPotionEffect(PotionEffectType.REGENERATION)) {
+                    player.sendMessage(Component.text("You feel the holy energy rejuvenating you...", NamedTextColor.GREEN));
                 }
             }
         }
@@ -250,11 +245,10 @@ public class BeaconManager {
      */
     public void createBeaconDisplay(BeaconSite beacon) {
         if (beacon != null && beacon.getLocation() != null) {
-            Location displayLoc = beacon.getLocation().clone();
-            displayLoc.add(0.0, 0.5, 0.0);
             ItemStack pumpkinItem = new ItemStack(Material.CARVED_PUMPKIN);
             ItemMeta meta = pumpkinItem.getItemMeta();
-            String expectedCMD = this.getCustomModelDataForState(beacon.getState());
+            final Location displayLoc = beacon.getLocation().clone().add(0.0, 0.5, 0.0);
+            final String expectedCMD = this.getCustomModelDataForState(beacon.getState());
 
             if (meta != null) {
                 meta.customName(Component.text("Beacon: " + beacon.getName(), NamedTextColor.GOLD));
@@ -272,6 +266,7 @@ public class BeaconManager {
 
             this.beaconDisplays.put(beacon.getName().toLowerCase(), display);
             this.plugin.logInfo("Created item display for beacon: " + beacon.getName());
+
         } else {
             this.plugin.getLogger().warning("Cannot create display for null beacon or location");
         }
@@ -283,11 +278,12 @@ public class BeaconManager {
      * @param beacon a beacon of any alignment.
      */
     public void updateBeaconDisplay(BeaconSite beacon) {
-        ItemDisplay display = this.beaconDisplays.get(beacon.getName().toLowerCase());
+        final ItemDisplay display = this.beaconDisplays.get(beacon.getName().toLowerCase());
+
         if (display != null && display.isValid()) {
             ItemStack pumpkinItem = new ItemStack(Material.CARVED_PUMPKIN);
             ItemMeta meta = pumpkinItem.getItemMeta();
-            String expectedCMD = this.getCustomModelDataForState(beacon.getState());
+            final String expectedCMD = this.getCustomModelDataForState(beacon.getState());
 
             if (meta != null) {
                 meta.customName(Component.text("Beacon: " + beacon.getName(), NamedTextColor.GOLD));
@@ -315,6 +311,7 @@ public class BeaconManager {
         }
 
         ItemDisplay display = this.beaconDisplays.get(beaconName.toLowerCase());
+
         if (display != null && display.isValid()) {
             display.remove();
             this.beaconDisplays.remove(beaconName.toLowerCase());
@@ -391,7 +388,7 @@ public class BeaconManager {
         int totalRemoved = 0;
 
         for (BeaconSite beacon : this.beacons.values()) {
-            Location location = beacon.getLocation();
+            final Location location = beacon.getLocation();
 
             if (location != null && location.getWorld() != null) {
                 for (Entity entity : location.getWorld().getNearbyEntities(location, 5.0, 5.0, 5.0)) {
@@ -452,29 +449,35 @@ public class BeaconManager {
 
         if (beacon == null) {
             return null;
+
         } else {
-            ItemDisplay display = this.beaconDisplays.get(beaconName.toLowerCase());
+            final ItemDisplay display = this.beaconDisplays.get(beaconName.toLowerCase());
             StringBuilder info = new StringBuilder();
+
             info.append("§e").append(beacon.getName()).append("§7:\n");
             info.append("  §7Beacon State: §f").append(beacon.getState().getDisplayName()).append("\n");
             info.append("  §7Expected CMD: §f").append(this.getCustomModelDataForState(beacon.getState())).append("\n");
 
             if (display == null) {
                 info.append("  §cNo item display found!");
+
             } else if (!display.isValid()) {
                 info.append("  §cItem display is invalid/removed!");
+
             } else {
                 ItemStack item = display.getItemStack();
 
                 if (item.getType() == Material.CARVED_PUMPKIN) {
                     ItemMeta meta = item.getItemMeta();
+
                     if (meta == null) {
                         info.append("  §cItem has no metadata!");
 
                     } else {
                         CustomModelData cmdComponent = item.getData(DataComponentTypes.CUSTOM_MODEL_DATA);
-                        String actualCMD = cmdComponent != null && !cmdComponent.strings().isEmpty() ? cmdComponent.strings().getFirst() : "none";
-                        String expectedCMD = this.getCustomModelDataForState(beacon.getState());
+                        final String actualCMD = cmdComponent != null && !cmdComponent.strings().isEmpty() ? cmdComponent.strings().getFirst() : "none";
+                        final String expectedCMD = this.getCustomModelDataForState(beacon.getState());
+
                         info.append("  §7Actual CMD: §f").append(actualCMD);
 
                         if (!actualCMD.equals(expectedCMD)) {
@@ -495,65 +498,57 @@ public class BeaconManager {
     }
 
     /**
-     * Retrieve the nearest holy beacon within regeneration range to the location.
+     * Retrieve the nearest beacon of the specified state within the human regeneration range.
      *
      * @param location a player's location.
-     * @return The {@code BeaconSite} of the nearest beacon within a set distance.
+     * @param state the beacon state to filter by.
+     * @return the nearest matching {@code BeaconSite}, or null if none is found.
      */
-    public BeaconSite getNearestHolyBeacon(Location location) {
-        if (location != null && location.getWorld() != null) {
-            BeaconSite nearestHolyBeacon = null;
-            double nearestDistance = Double.MAX_VALUE;
-
-            for (BeaconSite beacon : this.beacons.values()) {
-                if (beacon.getState() == BeaconState.HOLY) {
-                    Location beaconLoc = beacon.getLocation();
-
-                    if (beaconLoc != null && beaconLoc.getWorld().equals(location.getWorld())) {
-                        double distance = beaconLoc.distance(location);
-
-                        if (distance <= HOLY_REGENERATION_RANGE && distance < nearestDistance) {
-                            nearestHolyBeacon = beacon;
-                            nearestDistance = distance;
-                        }
-                    }
-                }
-            }
-
-            return nearestHolyBeacon;
-        } else {
-            return null;
-        }
+    public BeaconSite getNearestBeacon(Location location, BeaconState state) {
+        return getNearestBeacon(location, HOLY_REGENERATION_RANGE, List.of(state));
     }
 
     /**
-     * Retrieve the nearest holy beacon within the provided range to the location.
+     * Retrieve the nearest beacon of the specified state within the provided range.
      *
      * @param location a player's location.
      * @param maxRange the distance to search within.
-     * @return The {@code BeaconSite} of the nearest beacon within the given distance.
+     * @param state the beacon state to filter by.
+     * @return the nearest matching {@code BeaconSite}, or null if none is found.
      */
-    public BeaconSite getNearestHolyBeacon(Location location, double maxRange) {
+    public BeaconSite getNearestBeacon(Location location, double maxRange, BeaconState state) {
+        return getNearestBeacon(location, maxRange, List.of(state));
+    }
+
+    /**
+     * Retrieve the nearest beacon matching any of the specified states within the provided range.
+     *
+     * @param location a player's location.
+     * @param maxRange the distance to search within.
+     * @param states the beacon states to filter by.
+     * @return the nearest matching {@code BeaconSite}, or null if none is found.
+     */
+    public BeaconSite getNearestBeacon(Location location, double maxRange, List<BeaconState> states) {
         if (location != null && location.getWorld() != null) {
-            BeaconSite nearestHolyBeacon = null;
+            BeaconSite nearestBeacon = null;
             double nearestDistance = Double.MAX_VALUE;
 
             for (BeaconSite beacon : this.beacons.values()) {
-                if (beacon.getState() == BeaconState.HOLY) {
-                    Location beaconLoc = beacon.getLocation();
+                if (states.contains(beacon.getState())) {
+                    final Location beaconLoc = beacon.getLocation();
 
-                    if (beaconLoc != null && beaconLoc.getWorld().equals(location.getWorld())) {
-                        double distance = beaconLoc.distance(location);
+                    if (beaconLoc != null && location.getWorld().equals(beaconLoc.getWorld())) {
+                        final double distance = beaconLoc.distance(location);
 
                         if (distance <= maxRange && distance < nearestDistance) {
-                            nearestHolyBeacon = beacon;
+                            nearestBeacon = beacon;
                             nearestDistance = distance;
                         }
                     }
                 }
             }
 
-            return nearestHolyBeacon;
+            return nearestBeacon;
         } else {
             return null;
         }
@@ -566,7 +561,7 @@ public class BeaconManager {
      * @return {@code true} if the location is within range of a holy beacon.
      */
     public boolean isInHolyRegenerationZone(Location location) {
-        return this.getNearestHolyBeacon(location) != null;
+        return this.getNearestBeacon(location, BeaconState.HOLY) != null;
     }
 
     /**
@@ -574,7 +569,7 @@ public class BeaconManager {
      */
     private void showAllConversionAndSuppressionCircles() {
         for (BeaconSite beacon : this.beacons.values()) {
-            Location particleLoc = beacon.getParticleLocation();
+            final Location particleLoc = beacon.getParticleLocation();
 
             if (particleLoc != null && particleLoc.getWorld() != null) {
                 this.showConversionRangeCircle(beacon, particleLoc);
@@ -599,6 +594,7 @@ public class BeaconManager {
 
         } else if (location != null && location.getWorld() != null) {
             BeaconSite beacon = new BeaconSite(name, location);
+
             this.beacons.put(name.toLowerCase(), beacon);
             this.createBeaconDisplay(beacon);
             this.saveBeacons();
@@ -727,6 +723,7 @@ public class BeaconManager {
             this.checkAndBroadcastCompleteControl();
             this.checkAndDisableEternalNight();
             return true;
+
         } else {
             return false;
         }
@@ -737,8 +734,7 @@ public class BeaconManager {
      */
     private void checkAndDisableEternalNight() {
         if (this.plugin.getSessionManager().isVampiresEternalNightActive()) {
-            int evilCount = this.getAllEvilBeacons().size();
-            int totalBeacons = this.getAllBeacons().size();
+            final int evilCount = this.getAllEvilBeacons().size(), totalBeacons = this.getAllBeacons().size();
 
             if (evilCount < totalBeacons) {
                 this.plugin.logInfo("ETERNAL NIGHT LIFTED - Not all beacons are evil anymore!");
@@ -768,7 +764,8 @@ public class BeaconManager {
     public void triggerFirstBeaconConvertedEffects(BeaconSite beacon, boolean isDesecration) {
         if (!this.plugin.getSessionManager().isFirstBeaconConvertedTriggered()) {
             this.plugin.getSessionManager().setFirstBeaconConvertedTriggered(true);
-            Location beaconLocation = beacon.getLocation();
+
+            final Location beaconLocation = beacon.getLocation();
             Component nearMessage, farMessage;
 
             if (isDesecration) {
@@ -947,7 +944,7 @@ public class BeaconManager {
      */
     private void showBeaconParticles() {
         for (BeaconSite beacon : this.beacons.values()) {
-            Location particleLoc = beacon.getParticleLocation();
+            final Location particleLoc = beacon.getParticleLocation();
 
             if (particleLoc != null && particleLoc.getWorld() != null && beacon.shouldShowParticles()) {
                 this.showParticleEffect(beacon, particleLoc);
@@ -996,8 +993,9 @@ public class BeaconManager {
         final double radius = 1.5;
 
         for (int i = 0; i < 8; ++i) {
-            double angle = (Math.PI * 2.0) * i / 8.0;
-            Location particleLoc = location.clone().add(Math.cos(angle) * radius, Math.sin(System.currentTimeMillis() / 1000.0) * 0.3, Math.sin(angle) * radius);
+            final double angle = (Math.PI * 2.0) * i / 8.0;
+            final Location particleLoc = location.clone().add(Math.cos(angle) * radius, Math.sin(System.currentTimeMillis() / 1000.0) * 0.3, Math.sin(angle) * radius);
+
             location.getWorld().spawnParticle(Particle.WHITE_ASH, particleLoc, 2, 0.1, 0.1, 0.1, 0.01);
         }
 
@@ -1015,14 +1013,16 @@ public class BeaconManager {
      * @param location the center of the particle spawns.
      */
     private void showDesecratedParticles(Location location) {
-        location.getWorld().spawnParticle(Particle.LARGE_SMOKE, location, 3, 0.3, 0.1, 0.3, 0.02);
         final double radius = 1.2;
+
+        location.getWorld().spawnParticle(Particle.LARGE_SMOKE, location, 3, 0.3, 0.1, 0.3, 0.02);
 
         for (int i = 0; i < 6; ++i) {
             double angle = (Math.PI * 2.0) * i / 6.0;
 
-            Location particleLoc = location.clone().add(Math.cos(angle) * radius, -Math.sin(System.currentTimeMillis() / 800.0) * 0.2, Math.sin(angle) * radius);
-            Particle.DustOptions dustOptions = new Particle.DustOptions(Color.fromRGB(139, 0, 0), 1.0F);
+            final Location particleLoc = location.clone().add(Math.cos(angle) * radius, -Math.sin(System.currentTimeMillis() / 800.0) * 0.2, Math.sin(angle) * radius);
+            final Particle.DustOptions dustOptions = new Particle.DustOptions(Color.fromRGB(139, 0, 0), 1.0F);
+
             location.getWorld().spawnParticle(Particle.DUST, particleLoc, 1, 0.1, 0.1, 0.1, dustOptions);
         }
 
@@ -1052,8 +1052,9 @@ public class BeaconManager {
             angle += rotationOffset;
             final double x = Math.cos(angle) * BEACON_CONVERSION_RANGE, z = Math.sin(angle) * BEACON_CONVERSION_RANGE;
 
-            Location circlePoint = center.clone().add(x, -1.2, z);
+            final Location circlePoint = center.clone().add(x, -1.2, z);
             this.showConversionRangeParticle(beacon.getState(), circlePoint);
+
         } else {
             this.plugin.getLogger().fine("Invalid center location for beacon: " + beacon.getName());
         }
@@ -1076,9 +1077,9 @@ public class BeaconManager {
             angle += rotationOffset;
             final double x = Math.cos(angle) * HOLY_SUPPRESSION_RANGE, z = Math.sin(angle) * HOLY_SUPPRESSION_RANGE;
 
-            Location circlePoint = center.clone().add(x, 0.0, z);
-            Location highestPoint = this.plugin.getWorld().getHighestBlockAt(circlePoint).getLocation();
-            highestPoint.add(0.0, 1.2, 0.0);
+            final Location circlePoint = center.clone().add(x, 0.0, z);
+            final Location highestPoint = this.plugin.getWorld().getHighestBlockAt(circlePoint).getLocation().add(0.0, 1.2, 0.0);
+
             this.showSuppressionRangeParticle(highestPoint);
 
         } else {
@@ -1095,12 +1096,11 @@ public class BeaconManager {
     private Location findHighestBlock(Location location) {
         if (location != null && location.getWorld() != null) {
             Location highest = location.clone();
-            int maxY = location.getWorld().getMaxHeight() - 1;
-            int minY = location.getWorld().getMinHeight();
+            final int minY = location.getWorld().getMinHeight(), maxY = location.getWorld().getMaxHeight() - 1;
 
             for (int y = maxY; y >= minY; --y) {
                 highest.setY(y);
-                Material blockType = highest.getBlock().getType();
+                final Material blockType = highest.getBlock().getType();
 
                 if (blockType.isSolid() && !blockType.isAir()) {
                     return highest.clone().add(0.0, 1.5, 0.0);
@@ -1185,7 +1185,7 @@ public class BeaconManager {
         List<BeaconSite> nearby = new ArrayList<>();
 
         for (BeaconSite beacon : this.beacons.values()) {
-            Location beaconLoc = beacon.getLocation();
+            final Location beaconLoc = beacon.getLocation();
 
             if (beaconLoc != null && beaconLoc.getWorld().equals(location.getWorld()) && beaconLoc.distance(location) <= range) {
                 nearby.add(beacon);
@@ -1202,29 +1202,7 @@ public class BeaconManager {
      * @return A {@code BeaconSite} of the closest holy beacon to the location.
      */
     public BeaconSite checkHolySuppression(Location location) {
-        if (location != null && location.getWorld() != null) {
-            BeaconSite closestHolyBeacon = null;
-            double closestDistance = Double.MAX_VALUE;
-
-            for (BeaconSite beacon : this.beacons.values()) {
-                if (beacon.getState() == BeaconState.HOLY) {
-                    Location beaconLoc = beacon.getLocation();
-
-                    if (beaconLoc != null && beaconLoc.getWorld().equals(location.getWorld())) {
-                        double distance = beaconLoc.distance(location);
-
-                        if (distance <= HOLY_SUPPRESSION_RANGE && distance < closestDistance) {
-                            closestHolyBeacon = beacon;
-                            closestDistance = distance;
-                        }
-                    }
-                }
-            }
-
-            return closestHolyBeacon;
-        } else {
-            return null;
-        }
+        return this.getNearestBeacon(location, HOLY_SUPPRESSION_RANGE, BeaconState.HOLY);
     }
 
     /**
@@ -1242,6 +1220,7 @@ public class BeaconManager {
             list.add("§6§l=== BEACON SITES ===");
             list.add("§7Total: §e" + this.beacons.size() + " beacons");
             list.add("");
+
             Map<BeaconSite.BeaconState, List<BeaconSite>> grouped = new HashMap<>();
 
             for (BeaconSite.BeaconState state : BeaconState.values()) {
@@ -1304,6 +1283,7 @@ public class BeaconManager {
 
                     if (beacon == null) {
                         this.plugin.getLogger().severe("Found null beacon with key: " + entry.getKey());
+
                     } else if (beacon.getName() == null || beacon.getWorldName() == null) {
                         this.plugin.getLogger().severe("Found beacon with null fields: " + entry.getKey());
                     }
@@ -1322,7 +1302,7 @@ public class BeaconManager {
                 }
 
                 Type type = (new TypeToken<Map<String, BeaconSite>>() {}).getType();
-                String jsonString = this.gson.toJson(this.beacons, type);
+                final String jsonString = this.gson.toJson(this.beacons, type);
 
                 if (!this.beacons.isEmpty() && jsonString.length() < 50) {
                     this.plugin.getLogger().severe("JSON output suspiciously small for " + this.beacons.size() + " beacons. JSON: " + jsonString);
@@ -1340,6 +1320,7 @@ public class BeaconManager {
                 } catch (Throwable failedWrite) {
                     try {
                         writer.close();
+
                     } catch (Throwable failedClose) {
                         failedWrite.addSuppressed(failedClose);
                     }

@@ -104,7 +104,7 @@ public class ForcedVampireCureCommand implements CommandExecutor {
 
         // Ensure both caster and target are within cure range of a holy beacon
         final double cureDistance = this.plugin.getConfigManager().getCureBeaconDistance();
-        BeaconSite nearestHolyBeacon = this.plugin.getBeaconManager().getNearestHolyBeacon(caster.getLocation(), cureDistance);
+        BeaconSite nearestHolyBeacon = this.plugin.getBeaconManager().getNearestBeacon(caster.getLocation(), cureDistance, BeaconSite.BeaconState.HOLY);
 
         // Ensure the caster is within cure range of a holy beacon and the beacon is not in use
         if (nearestHolyBeacon == null) {
@@ -116,10 +116,10 @@ public class ForcedVampireCureCommand implements CommandExecutor {
             return true;
         }
 
-        BeaconSite targetNearestBeacon = this.plugin.getBeaconManager().getNearestHolyBeacon(target.getLocation(), cureDistance);
+        BeaconSite targetNearestHolyBeacon = this.plugin.getBeaconManager().getNearestBeacon(target.getLocation(), cureDistance, BeaconSite.BeaconState.HOLY);
 
         // Ensure the caster and target are within cure range of the same holy beacon
-        if (targetNearestBeacon == null || !targetNearestBeacon.equals(nearestHolyBeacon)) {
+        if (targetNearestHolyBeacon == null || !targetNearestHolyBeacon.equals(nearestHolyBeacon)) {
             caster.sendMessage(Component.text("The creature must also be within the holy beacon's divine light for the ritual to work.", NamedTextColor.RED));
             caster.sendMessage(Component.text("Both you and " + target.getName() + " must be near the same holy beacon.", NamedTextColor.GRAY));
             return true;
