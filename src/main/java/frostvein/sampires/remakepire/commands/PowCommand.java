@@ -22,8 +22,6 @@ public class PowCommand implements CommandExecutor {
     private final PermadeathCommand permadeathCommand;
     private final ToggleTurningCommand turningCommand;
     private final PendingMessageCommand sendMessageCommand;
-    private final SoulCureCommand soulCureCommand;
-    private final SoulExpelCommand soulExpelCommand;
 
     /**
      * Create an instance of the plugin's custom command heading manager.
@@ -42,8 +40,6 @@ public class PowCommand implements CommandExecutor {
         this.permadeathCommand = new PermadeathCommand(plugin);
         this.turningCommand = new ToggleTurningCommand(plugin);
         this.sendMessageCommand = new PendingMessageCommand(plugin);
-        this.soulCureCommand = new SoulCureCommand(plugin);
-        this.soulExpelCommand = new SoulExpelCommand(plugin);
     }
 
     /**
@@ -61,12 +57,6 @@ public class PowCommand implements CommandExecutor {
         final String[] subArgs = Arrays.copyOfRange(args, 1, args.length);
 
         switch (subCommand) {
-            case "cleanse-soul":
-                return this.soulCureCommand.onCommand(sender, command, label, subArgs);
-
-            case "expel-soul":
-                return this.soulExpelCommand.onCommand(sender, command, label, subArgs);
-
             case "admin":
                 // Access the admin commands
                 return this.handleAdminCommand(sender, subArgs);

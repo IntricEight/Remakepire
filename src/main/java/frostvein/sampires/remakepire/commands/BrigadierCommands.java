@@ -28,6 +28,8 @@ public class BrigadierCommands {
     private final PowCommand powCommand;
     private final VampireCureCommand cureCommand;
     private final ForcedVampireCureCommand forcedCureCommand;
+    private final SoulCureCommand soulCureCommand;
+    private final SoulExpelCommand soulExpelCommand;
     public static final List<String> VAMPIRE_ABILITIES = Arrays.asList(
             "bat",
             "bloodties",
@@ -66,6 +68,8 @@ public class BrigadierCommands {
         this.powCommand = new PowCommand(plugin);
         this.cureCommand = new VampireCureCommand(plugin);
         this.forcedCureCommand = new ForcedVampireCureCommand(plugin);
+        this.soulCureCommand = new SoulCureCommand(plugin);
+        this.soulExpelCommand = new SoulExpelCommand(plugin);
     }
 
     /**
@@ -79,6 +83,7 @@ public class BrigadierCommands {
             // Register the unique cure commands
             this.registerLatinCureCommand(commands);
             this.registerLatinForcedCureCommand(commands);
+            this.registerSoulCommands(commands);
 
             this.plugin.logInfo("Remakepire - All Brigadier commands registered successfully!");
         });
@@ -91,9 +96,6 @@ public class BrigadierCommands {
      */
     private void registerPowCommand(Commands commands) {
         commands.register(((LiteralArgumentBuilder) ( Commands.literal("pow").executes(ctx -> this.executePowCommand(ctx, "pow"))
-                .then(Commands.literal("unin-dauth-waise-heill-abr-onr-sundavr").executes(ctx -> this.executePowCommand(ctx, "cleanse-soul")))
-                .then(Commands.literal("pomuria-eldunari-vaetna-fra-eka").executes(ctx -> this.executePowCommand(ctx, "expel-soul")))
-
                 .then(Commands.literal("help").executes(ctx -> this.executePowCommand(ctx, "help"))))
 
                 .then(this.buildVampireAbilitySubcommand())
@@ -783,6 +785,23 @@ public class BrigadierCommands {
                     this.forcedCureCommand.onCommand(sender, null, "hoc-vinculum-tibi-dirumpo-mala-creatura", new String[]{playerName});
                     return 1;
                 }))).build(), "Force a vampire back to humanity");
+    }
+
+    /**
+     * Build out the soul interaction command subtrees.
+     */
+    private void registerSoulCommands(Commands commands) {
+        commands.register((Commands.literal("unin-dauth-waise-heill-abr-onr-sundavr").executes(ctx -> {
+            CommandSender sender = (ctx.getSource()).getSender();
+            this.soulCureCommand.onCommand(sender, null, "cleanse-soul", new String[0]);
+            return 1;
+        })).build(), "Cleanse a soul from vampiric corruption");
+
+        commands.register((Commands.literal("pomuria-eldunari-vaetna-fra-eka").executes(ctx -> {
+            CommandSender sender = (ctx.getSource()).getSender();
+            this.soulExpelCommand.onCommand(sender, null, "expel-soul", new String[0]);
+            return 1;
+        })).build(), "Remove your soul from yourself");
     }
 
     /**
