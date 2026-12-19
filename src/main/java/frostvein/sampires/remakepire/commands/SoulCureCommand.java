@@ -94,16 +94,16 @@ public class SoulCureCommand implements CommandExecutor {
             return true;
         }
 
-        final String playerName = soulName.substring(0, soulName.length() - suffix.length());
-        Player soulOwner = Bukkit.getPlayerExact(playerName);
-
         // TODO: Add protection to stop null player detections after development is done
-        if (soulOwner != null && soulOwner.isOnline() && soulOwner.getGameMode() != GameMode.SPECTATOR) {
-            player.sendMessage(Component.text("This soul's host still clings to life...", NamedTextColor.RED));
-            player.sendMessage(Component.text("They must be removed from this plane before their soul can find release.", NamedTextColor.RED));
-            plugin.logInfo("BUG - Player " + player.getName() + " just attempted to cure a living player's soul.");
-            return true;
-        }
+//        final String playerName = soulName.substring(0, soulName.length() - suffix.length());
+//        Player soulOwner = Bukkit.getPlayerExact(playerName);
+
+//        if (soulOwner != null && soulOwner.isOnline() && soulOwner.getGameMode() != GameMode.SPECTATOR) {
+//            player.sendMessage(Component.text("This soul's host still clings to life...", NamedTextColor.RED));
+//            player.sendMessage(Component.text("They must be removed from this plane before their soul can find release.", NamedTextColor.RED));
+//            plugin.logInfo("BUG - Player " + player.getName() + " just attempted to cure a living player's soul.");
+//            return true;
+//        }
 
         // Cleanse the soul
         if (isVampireSoul(soul.getType())) {

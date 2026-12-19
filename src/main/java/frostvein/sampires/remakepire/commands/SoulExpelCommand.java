@@ -63,7 +63,7 @@ public class SoulExpelCommand implements CommandExecutor {
         ItemStack soul = new ItemStack(material);
         ItemMeta meta = soul.getItemMeta();
 
-        meta.setDisplayName(player.getName() + "'s Soul");
+        meta.setDisplayName(player.getName() + "'s soul");
         meta.getPersistentDataContainer().set(SOUL_KEY, PersistentDataType.BYTE, (byte) 1);
         soul.setItemMeta(meta);
 
