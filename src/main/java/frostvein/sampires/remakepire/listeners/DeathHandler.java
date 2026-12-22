@@ -324,6 +324,7 @@ public class DeathHandler implements Listener {
         if (victim.getScoreboardTags().contains(PERMADEATH_CHOSEN_TAG) || victim.getScoreboardTags().contains(PERMAKILL_PROCESSING_TAG)) {
             this.dropCureBooks(victim);
             this.dropPlayerSoul(victim);
+            this.dropHeldSouls(victim);
         }
     }
 
@@ -423,6 +424,28 @@ public class DeathHandler implements Listener {
 
             // If the book was a cure book, remove it from the player's inventory and drop it where they died
             if (cureBookNumber >= 1 && cureBookNumber <= 4) {
+                inventory.setItem(slot, null);
+                player.getWorld().dropItemNaturally(player.getLocation(), book);
+            }
+        }
+    }
+
+    /**
+     * Drop any souls that are inside the player's inventory.
+     *
+     * @param player the player dropping their held souls.
+     */
+    private void dropHeldSouls(Player player) {
+        PlayerInventory inventory = player.getInventory();
+        ItemStack[] contents = inventory.getContents();
+
+        // Scan the player's inventory for any soul type items
+        for (int slot = 0; slot < contents.length; slot++) {
+            ItemStack book = contents[slot];
+
+            // Ignore items that can't be a soul
+            if (book != null && (book.getType() == Material.NETHER_STAR || book.getType() == Material.HEART_OF_THE_SEA)) {
+                // Remove it from the player's inventory and drop it where they died
                 inventory.setItem(slot, null);
                 player.getWorld().dropItemNaturally(player.getLocation(), book);
             }
