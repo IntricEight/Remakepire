@@ -404,7 +404,7 @@ public class DeathHandler implements Listener {
         for (int slot = 0; slot < contents.length; slot++) {
             ItemStack book = contents[slot];
 
-            // Ignore items that can't be cure book
+            // Ignore items that can't be a cure book
             if (book == null || book.getType() != Material.WRITTEN_BOOK) {
                 continue;
             }
