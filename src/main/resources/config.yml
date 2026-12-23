@@ -343,18 +343,22 @@ cure:
   # Default: 25 blocks
   cure-distance: 25
 
-  # Controls if vampires require their sire to be dead before they can be cured
+  # Control if vampires require their sire to be dead before they can be cured
   # Default: true (The spawn's Sire must be permakilled)
   sire-death-requirement: true
 
-  # Controls if vampires require it to be day time (Between ticks 0 and 12000) for the cure to work
+  # Control if vampires require it to be day time (Between ticks 0 and 12000) for the cure to work
   # Default: true (It must be day time)
   daylight-requirement: true
 
-  # Control if curing vampires has a lasting effect on the players and world
-  # This controls whether players get the CuredVampire tag, and whether beacons are destroyed by cures
-  # Default: true
-  cure-aftermath: true
+  # Control if curing vampires corrupts and destroys the beacon used for the cure
+  # Default: true (Beacons are destroyed)
+  cure-corrupts-beacons: true
+
+  # Control if cured vampires will be permakilled if turned again, and whether they can leave the game border
+  # This controls whether players get the CuredVampire tag
+  # Default: true (Cured players can leave)
+  tag-players-as-cured: true
 
 # Fourth Cure Book Configuration
 # Controls whether "The Retribution 4/3" book should spawn in tome chests

@@ -944,21 +944,40 @@ public class ConfigManager {
     }
 
     /**
-     * Retrieve whether there are lasting effects on the world when a vampire is cured.
+     * Retrieve whether the beacon is corrupted when a vampire is cured.
      *
-     * @return {@code true} if there are lasting effects from a vampire cure.
+     * @return {@code true} if beacons are destroyed by vampire cures.
      */
-    public boolean doCuresHaveLastingEffects() {
-        return this.plugin.getConfig().getBoolean("cure.cure-aftermath", true);
+    public boolean doCuresDestroyBeacons() {
+        return this.plugin.getConfig().getBoolean("cure.cure-corrupts-beacons", true);
     }
 
     /**
-     * Update the config on whether there are lasting effects from a vampire cure.
+     * Update the config on whether beacons are destroyed by vampire cures.
      *
-     * @param hasEffects {@code true} if there will be lasting effects on the world when a vampire is cured.
+     * @param shouldDestroy {@code true} if there the beacon is corrupted when a vampire is cured.
      */
-    public void setCuresHaveLastingEffects(boolean hasEffects) {
-        this.plugin.getConfig().set("cure.cure-aftermath", hasEffects);
+    public void setCuresDestroyBeacons(boolean shouldDestroy) {
+        this.plugin.getConfig().set("cure.cure-corrupts-beacons", shouldDestroy);
+        this.plugin.saveConfig();
+    }
+
+    /**
+     * Retrieve whether cures will tag players as cured vampires.
+     *
+     * @return {@code true} if players will be killed if a vampire turns them again.
+     */
+    public boolean doCuresMakePlayersUnturnable() {
+        return this.plugin.getConfig().getBoolean("cure.tag-players-as-cured", true);
+    }
+
+    /**
+     * Update the config on whether players should be killed if a vampire turns them again.
+     *
+     * @param shouldTag {@code true} if cures should tag players as cured vampires.
+     */
+    public void setCuresMakePlayersUnturnable(boolean shouldTag) {
+        this.plugin.getConfig().set("cure.tag-players-as-cured", shouldTag);
         this.plugin.saveConfig();
     }
 

@@ -295,7 +295,7 @@ public class ForcedCureChoiceManager {
         target.getActivePotionEffects().forEach((effect) -> target.removePotionEffect(effect.getType()));
 
         // Check if players should be able to leave and are prevented from getting turned again
-        if (this.plugin.getConfigManager().doCuresHaveLastingEffects()) {
+        if (this.plugin.getConfigManager().doCuresMakePlayersUnturnable()) {
             target.addScoreboardTag(VampireManager.CURED_VAMPIRE_TAG);
         }
 
@@ -314,7 +314,7 @@ public class ForcedCureChoiceManager {
 
         if (holyBeacon != null) {
             // Check if beacons should be damaged by the cure process
-            if (plugin.getConfigManager().doCuresHaveLastingEffects()) {
+            if (plugin.getConfigManager().doCuresDestroyBeacons()) {
                 this.createBeaconCorruptionEffects(target, holyBeacon);
                 holyBeacon.setState(BeaconState.PERMANENTLY_DESECRATED);
             }
