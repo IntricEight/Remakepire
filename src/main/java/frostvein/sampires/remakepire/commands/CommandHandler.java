@@ -610,6 +610,10 @@ public class CommandHandler implements CommandExecutor {
                     senderMessage = this.configValueMessage("enforce-life-limit", this.configManager.isLifeLimitEnforced());
                     break;
 
+                case "death_causes_max_heart_loss":
+                    senderMessage = this.configValueMessage("death-causes-heart-loss", this.configManager.doHumansLoseHearts());
+                    break;
+
                 case "one_human_left":
                     senderMessage = this.configValueMessage("one_human_left", this.sessionManager.isOneHumanLeftActive());
                     break;
@@ -742,6 +746,11 @@ public class CommandHandler implements CommandExecutor {
                     senderMessage = this.configUpdateMessage("enforce-life-limit", Boolean.parseBoolean(args[1]));
                     break;
 
+                case "death_causes_max_heart_loss":
+                    configManager.setHumansLoseHearts(Boolean.parseBoolean(args[1]));
+                    senderMessage = this.configUpdateMessage("death-causes-heart-loss", Boolean.parseBoolean(args[1]));
+                    break;
+
                 case "one_human_left":
                     this.sessionManager.setOneHumanLeftActive(Boolean.parseBoolean(args[1]));
                     senderMessage = this.configUpdateMessage("one_human_left", Boolean.parseBoolean(args[1]))
@@ -827,6 +836,7 @@ public class CommandHandler implements CommandExecutor {
         sendCommandInstruction(sender, "  breeding_out_of_session [true | false]", "Allow animals to be bred and hatched outside of active session");
         sendCommandInstruction(sender, "  stake_permadeath_stage [1 | 2 | 3]", "Set stage that vampires can permadie on");
         sendCommandInstruction(sender, "  human_life_limit [true | false]", "Humans always die on their sixth death");
+        sendCommandInstruction(sender, "  death_causes_max_heart_loss [true | false]", "Humans lose a maximum heart each time they die");
         sendCommandInstruction(sender, "  one_human_left [true | false]", "Activate One Human Left mode (no beacon cooldowns)");
         sendCommandInstruction(sender, "  border_active [true | false]", "Activate or deactivate the game boundary for trapped players");
     }

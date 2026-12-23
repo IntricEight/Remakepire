@@ -444,6 +444,12 @@ combat:
   # Default: false (Extra dying is allowed)
   enforce-life-limit: false
 
+  # Cause humans to decrease their maximum hearts by one for each life they lose
+  # These hearts can be restored through death-reversal actions such as the Stop the Bleeding ability
+  # When true, each death (prior to a permadeath) during a session causes the human player to lose a maximum heart
+  # Default: true (Humans lose a heart for each death)
+  death-causes-heart-loss: true
+
   # Wooden stake cooldown in ticks (20 ticks = 1 second)
   # This is the cooldown applied after using a wooden stake before another can be used
   # Default: 80 ticks (4 seconds)

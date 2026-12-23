@@ -53,9 +53,8 @@ public class BeaconMajorityManager {
             this.plugin.getLogger().fine("Session not active, skipping beacon majority bonus update");
 
         } else {
-            int holyBeacons = this.beaconManager.getHolyBeacons().size();
-            int evilBeacons = this.beaconManager.getAllEvilBeacons().size();
-            int difference = Math.abs(holyBeacons - evilBeacons);
+            final int holyBeacons = this.beaconManager.getHolyBeacons().size(), evilBeacons = this.beaconManager.getAllEvilBeacons().size();
+            final int difference = Math.abs(holyBeacons - evilBeacons);
 
             this.plugin.logInfo("Beacon majority check: " + holyBeacons + " holy, " + evilBeacons + " evil (desecrated + permanently desecrated), difference: " + difference);
 
@@ -81,9 +80,10 @@ public class BeaconMajorityManager {
      * @param bonusHearts the extra hearts to give.
      */
     private void applyBonusToHumans(int bonusHearts) {
+        final double healthBonus = bonusHearts * 2.0;
+
         this.currentHumanBonus = bonusHearts;
         this.currentVampireBonus = 0;
-        double healthBonus = bonusHearts * 2.0;
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (this.vampireManager.isHuman(player)) {
@@ -99,9 +99,10 @@ public class BeaconMajorityManager {
      * @param bonusHearts the extra hearts to give.
      */
     private void applyBonusToVampires(int bonusHearts) {
+        final double healthBonus = bonusHearts * 2.0;
+
         this.currentVampireBonus = bonusHearts;
         this.currentHumanBonus = 0;
-        double healthBonus = bonusHearts * 2.0;
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (this.vampireManager.isVampire(player)) {
@@ -246,8 +247,8 @@ public class BeaconMajorityManager {
      * @param player the player who is losing hearts.
      */
     private void applyDeathPenalty(Player player) {
-        if (this.vampireManager.isHuman(player)) {
-            int deathCount = this.getPlayerDeathCount(player);
+        if (this.plugin.getConfigManager().doHumansLoseHearts()) {
+            final int deathCount = this.getPlayerDeathCount(player);
 
             if (deathCount > 0) {
                 this.applyHealthModifier(player, -1 * deathCount * 2.0, DEATH_PENALTY_HEALTH_KEY);

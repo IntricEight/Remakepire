@@ -739,6 +739,25 @@ public class ConfigManager {
     }
 
     /**
+     * Retrieve if humans will lose a maximum heart for each life that they lose.
+     *
+     * @return {@code true} if the maximum hearts of humans is correlated to the number of their lives remaining.
+     */
+    public boolean doHumansLoseHearts() {
+        return this.plugin.getConfig().getBoolean("combat.death-causes-heart-loss", true);
+    }
+
+    /**
+     * Update the config on if the maximum hearts of humans is correlated to the number of their lives remaining.
+     *
+     * @param loseHeart {@code true} if humans should lose a maximum heart for each life that they lose.
+     */
+    public void setHumansLoseHearts(boolean loseHeart) {
+        this.plugin.getConfig().set("combat.death-causes-heart-loss", loseHeart);
+        this.plugin.saveConfig();
+    }
+
+    /**
      * Retrieve if vampires are weakened and repulsed by silver and adjacent blocks.
      *
      * @return {@code true} if silver-based blocks affect vampires.
