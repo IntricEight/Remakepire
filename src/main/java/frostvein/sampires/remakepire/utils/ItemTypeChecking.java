@@ -125,6 +125,7 @@ public class ItemTypeChecking {
     /**
      * Determine if an item is a piece of iron armor.
      *
+     * @param type the item being checked.
      * @return {@code true} if the item is a piece of iron armor.
      */
     public static boolean isIronArmor(Material type) {
@@ -210,5 +211,36 @@ public class ItemTypeChecking {
         }
 
         return !type.name().contains("POTION") && type != Material.ENDER_PEARL && type != Material.CHORUS_FRUIT && type != Material.ENCHANTED_GOLDEN_APPLE && type != Material.GOLDEN_APPLE && type != Material.BEETROOT;
+    }
+
+
+    /**
+     * Determine if the item is a soul type.
+     *
+     * @param type the item being checked.
+     * @return {@code true} if the item type is a soul.
+     */
+    public static boolean isSoul(Material type) {
+        return isVampireSoul(type) ||  isHumanSoul(type);
+    }
+
+    /**
+     * Determine if the item is a vampire soul type.
+     *
+     * @param type the item being checked.
+     * @return {@code true} if the item type is a vampire soul.
+     */
+    public static boolean isVampireSoul(Material type) {
+        return type == Material.HEART_OF_THE_SEA;
+    }
+
+    /**
+     * Determine if the item is a human soul type.
+     *
+     * @param type the item being checked.
+     * @return {@code true} if the item type is a human soul.
+     */
+    public static boolean isHumanSoul(Material type) {
+        return type == Material.NETHER_STAR;
     }
 }

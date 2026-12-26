@@ -442,13 +442,13 @@ public class DeathHandler implements Listener {
 
         // Scan the player's inventory for any soul type items
         for (int slot = 0; slot < contents.length; slot++) {
-            ItemStack book = contents[slot];
+            ItemStack checkedItem = contents[slot];
 
             // Ignore items that can't be a soul
-            if (book != null && (book.getType() == Material.NETHER_STAR || book.getType() == Material.HEART_OF_THE_SEA)) {
+            if (checkedItem != null && ItemTypeChecking.isSoul(checkedItem.getType())) {
                 // Remove it from the player's inventory and drop it where they died
                 inventory.setItem(slot, null);
-                player.getWorld().dropItemNaturally(player.getLocation(), book);
+                player.getWorld().dropItemNaturally(player.getLocation(), checkedItem);
             }
         }
     }
@@ -476,7 +476,7 @@ public class DeathHandler implements Listener {
         soul.setItemMeta(meta);
 
         // Play an echo-y sound on the start of the process
-        spawnLocation.getWorld().playSound(spawnLocation, Sound.BLOCK_BELL_RESONATE, 4F, soulMaterial == Material.NETHER_STAR ? 0.7F : 0.4F);
+        spawnLocation.getWorld().playSound(spawnLocation, Sound.BLOCK_BELL_RESONATE, 4F, ItemTypeChecking.isVampireSoul(soulMaterial) ? 0.4F : 0.7F);
 
         // Draw attention to the soul's creation point
         this.createPreSoulParticles(spawnLocation, soulMaterial, DELAY_TICKS);
@@ -508,8 +508,7 @@ public class DeathHandler implements Listener {
                     // Suspend the soul before releasing it
                     droppedSoul.setVelocity(new Vector(0, 0, 0));
                     hoverSoul(droppedSoul, soulMaterial, HOVER_TICKS);
-
-                    droppedSoul.getWorld().playSound(droppedSoul.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2F, soulMaterial == Material.NETHER_STAR ? 0.9F : 0.5F);
+                    droppedSoul.getWorld().playSound(droppedSoul.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2F, ItemTypeChecking.isVampireSoul(soulMaterial) ? 0.5F : 0.9F);
 
                     return;
                 }
@@ -517,12 +516,11 @@ public class DeathHandler implements Listener {
                 tick++;
 
                 // Calculate the desired height for the next tick
-                final double progress = (double)tick / RISE_TICKS;
-                final double easedProgress = (1 - SMOOTHING) * progress + SMOOTHING * ((1 - Math.cos(Math.PI * progress)) / 2);
+                final double progress = (double)tick / RISE_TICKS, easedProgress = (1 - SMOOTHING) * progress + SMOOTHING * ((1 - Math.cos(Math.PI * progress)) / 2);
                 final double targetY = spawnLocation.getY() + RISE_HEIGHT_BLOCKS * easedProgress;
 
                 // Calculate the velocity needed to reach that height
-                double velocityY = targetY - droppedSoul.getLocation().getY();
+                final double velocityY = targetY - droppedSoul.getLocation().getY();
 
                 // Move using Minecraft's native entity physics
                 droppedSoul.setVelocity(new Vector(0, velocityY, 0));
@@ -534,15 +532,15 @@ public class DeathHandler implements Listener {
      * Create a ring of matching dust particles to draw attention to where the soul spawns at.
      *
      * @param soulLocation the soul's spawn location.
-     * @param material the item of the soul.
+     * @param soulMaterial the item of the soul.
      * @param delayTicks the ticks between the player's death and the soul's creation.
      */
-    private void createPreSoulParticles(Location soulLocation, Material material, int delayTicks) {
+    private void createPreSoulParticles(Location soulLocation, Material soulMaterial, int delayTicks) {
         final Location spawnLocation = soulLocation.clone();
         final World world = spawnLocation.getWorld();
 
         // Determine particle color based on soul type
-        final Particle.DustOptions dust = new Particle.DustOptions(material == Material.HEART_OF_THE_SEA ? Color.BLACK : Color.WHITE, 0.65f);
+        final Particle.DustOptions dust = new Particle.DustOptions(ItemTypeChecking.isVampireSoul(soulMaterial) ? Color.BLACK : Color.WHITE, 0.65f);
 
         // Particle animation settings
         final double radius = 0.4, rotationSpeed = 0.12;
@@ -576,16 +574,16 @@ public class DeathHandler implements Listener {
      * Suspends a soul in the air with a surrounding particle effect before dropping the item.
      *
      * @param soul the dropped soul item.
-     * @param material the soul's material.
+     * @param soulMaterial the soul's material.
      * @param hoverTicks the duration of the hovering phase.
      */
-    private void hoverSoul(Item soul, Material material, int hoverTicks) {
+    private void hoverSoul(Item soul, Material soulMaterial, int hoverTicks) {
         if (!soul.isValid()) {
             return;
         }
 
         // Determine particle color based on soul type
-        final Particle.DustOptions dust = new Particle.DustOptions(material == Material.HEART_OF_THE_SEA ? Color.BLACK : Color.WHITE, 0.65f);
+        final Particle.DustOptions dust = new Particle.DustOptions(ItemTypeChecking.isVampireSoul(soulMaterial) ? Color.BLACK : Color.WHITE, 0.65f);
 
         // Particle animation settings
         final double radius = 0.4, rotationSpeed = 0.12;
