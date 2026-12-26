@@ -56,6 +56,7 @@ public class BeaconSite {
      */
     public Location getLocation() {
         World world = Bukkit.getWorld(this.worldName);
+
         return world == null ? null : new Location(world, this.x, this.y, this.z);
     }
 

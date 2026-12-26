@@ -16,6 +16,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Item;
@@ -460,49 +461,56 @@ public class DeathHandler implements Listener {
     private void dropPlayerSoul(Player player) {
         // Animation settings
         final double RISE_HEIGHT_BLOCKS = 1.5, SMOOTHING = 0.5;
-        final int RISE_TICKS = 32, HOVER_TICKS = 80;
+        final int DELAY_TICKS = 40, RISE_TICKS = 32, HOVER_TICKS = 80;
 
         // Determine the starting location of the soul
-        final Location location = player.getLocation().clone();
-
-        // Determine the soul's material
-        final Material material = this.vampireManager.isVampire(player) ? Material.HEART_OF_THE_SEA : Material.NETHER_STAR;
+        final Location spawnLocation = player.getLocation().clone();
 
         // Create and name the soul
-        ItemStack soul = new ItemStack(material);
+        final Material soulMaterial = this.vampireManager.isVampire(player) ? Material.HEART_OF_THE_SEA : Material.NETHER_STAR;
+        ItemStack soul = new ItemStack(soulMaterial);
         ItemMeta meta = soul.getItemMeta();
 
         meta.setDisplayName(player.getName() + "'s soul");
         meta.getPersistentDataContainer().set(SOUL_KEY, PersistentDataType.BYTE, (byte) 1);
         soul.setItemMeta(meta);
 
-        // Drop the soul at the dead player's feet
-        Item droppedSoul = player.getWorld().dropItem(location, soul);
+        // Play an echo-y sound on the start of the process
+        spawnLocation.getWorld().playSound(spawnLocation, Sound.BLOCK_BELL_RESONATE, 4F, soulMaterial == Material.NETHER_STAR ? 0.7F : 0.4F);
 
-        // Suspend the soul in the air
-        droppedSoul.setGravity(false);
-        droppedSoul.setVelocity(new Vector(0, 0, 0));
-        droppedSoul.setPickupDelay(Integer.MAX_VALUE);
+        // Draw attention to the soul's creation point
+        this.createPreSoulParticles(spawnLocation, soulMaterial, DELAY_TICKS);
 
         // Animate the soul's ascent
-        // Animate the soul's ascent using native entity velocity
         new BukkitRunnable() {
             private int tick = 0;
+            private Item droppedSoul;
 
             @Override
             public void run() {
-                if (!droppedSoul.isValid()) {
-                    cancel();
+                // Give the bell echo a moment to reach the audible stage before creating the soul
+                if (droppedSoul == null) {
+                    // Drop the soul at the dead player's feet
+                    droppedSoul = player.getWorld().dropItem(spawnLocation, soul);
+
+                    // Suspend the soul in the air
+                    droppedSoul.setGravity(false);
+                    droppedSoul.setVelocity(new Vector(0, 0, 0));
+                    droppedSoul.setPickupDelay(Integer.MAX_VALUE);
+
                     return;
                 }
 
                 // Finish the ascent
                 if (tick >= RISE_TICKS) {
-                    droppedSoul.setVelocity(new Vector(0, 0, 0));
                     cancel();
 
                     // Suspend the soul before releasing it
-                    hoverSoul(droppedSoul, material, HOVER_TICKS);
+                    droppedSoul.setVelocity(new Vector(0, 0, 0));
+                    hoverSoul(droppedSoul, soulMaterial, HOVER_TICKS);
+
+                    droppedSoul.getWorld().playSound(droppedSoul.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2F, soulMaterial == Material.NETHER_STAR ? 0.9F : 0.5F);
+
                     return;
                 }
 
@@ -511,13 +519,55 @@ public class DeathHandler implements Listener {
                 // Calculate the desired height for the next tick
                 final double progress = (double)tick / RISE_TICKS;
                 final double easedProgress = (1 - SMOOTHING) * progress + SMOOTHING * ((1 - Math.cos(Math.PI * progress)) / 2);
-                final double targetY = location.getY() + RISE_HEIGHT_BLOCKS * easedProgress;
+                final double targetY = spawnLocation.getY() + RISE_HEIGHT_BLOCKS * easedProgress;
 
                 // Calculate the velocity needed to reach that height
                 double velocityY = targetY - droppedSoul.getLocation().getY();
 
                 // Move using Minecraft's native entity physics
                 droppedSoul.setVelocity(new Vector(0, velocityY, 0));
+            }
+        }.runTaskTimer(plugin, DELAY_TICKS, 1L);
+    }
+
+    /**
+     * Create a ring of matching dust particles to draw attention to where the soul spawns at.
+     *
+     * @param soulLocation the soul's spawn location.
+     * @param material the item of the soul.
+     * @param delayTicks the ticks between the player's death and the soul's creation.
+     */
+    private void createPreSoulParticles(Location soulLocation, Material material, int delayTicks) {
+        final Location spawnLocation = soulLocation.clone();
+        final World world = spawnLocation.getWorld();
+
+        // Determine particle color based on soul type
+        final Particle.DustOptions dust = new Particle.DustOptions(material == Material.HEART_OF_THE_SEA ? Color.BLACK : Color.WHITE, 0.65f);
+
+        // Particle animation settings
+        final double radius = 0.4, rotationSpeed = 0.12;
+        final int particleCount = 2;
+
+        new BukkitRunnable() {
+            private int tick = 0;
+
+            @Override
+            public void run() {
+                // End the animation when the soul is dropped
+                if (tick >= delayTicks) {
+                    cancel();
+                    return;
+                }
+
+                // Rotate particles around the soul's future spawn point
+                for (int i = 0; i < particleCount; ++i) {
+                    final double angle = tick * rotationSpeed + i * 2 * Math.PI / particleCount;
+                    final Location particleLoc = spawnLocation.clone().add(Math.cos(angle) * radius, 0.05, Math.sin(angle) * radius);
+
+                    world.spawnParticle(Particle.DUST, particleLoc, 1, 0, 0, 0, 0, dust);
+                }
+
+                tick++;
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
@@ -530,6 +580,10 @@ public class DeathHandler implements Listener {
      * @param hoverTicks the duration of the hovering phase.
      */
     private void hoverSoul(Item soul, Material material, int hoverTicks) {
+        if (!soul.isValid()) {
+            return;
+        }
+
         // Determine particle color based on soul type
         final Particle.DustOptions dust = new Particle.DustOptions(material == Material.HEART_OF_THE_SEA ? Color.BLACK : Color.WHITE, 0.65f);
 
@@ -543,11 +597,6 @@ public class DeathHandler implements Listener {
 
             @Override
             public void run() {
-                if (!soul.isValid()) {
-                    cancel();
-                    return;
-                }
-
                 // Release the soul when the hover phase ends
                 if (tick >= hoverTicks) {
                     soul.setGravity(true);

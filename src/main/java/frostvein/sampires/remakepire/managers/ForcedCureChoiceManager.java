@@ -426,7 +426,7 @@ public class ForcedCureChoiceManager {
      * @param beacon the beacon being corrupted.
      */
     public void createBeaconCorruptionEffects(Player player, BeaconSite beacon) {
-        Location beaconLocation = beacon.getLocation();
+        final Location beaconLocation = beacon.getLocation();
 
         if (beaconLocation != null) {
             player.getWorld().spawnParticle(Particle.LARGE_SMOKE, beaconLocation.clone().add(0.0, 1.5, 0.0), 50, 0.5, 1.0, 0.5, 0.05);
